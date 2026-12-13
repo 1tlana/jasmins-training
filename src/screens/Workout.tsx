@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../store';
-import { bestWeight, exName, lastSets, toSession } from '../logic';
+import { bestWeight, exName, lastSets, LOCATION_LABEL, toSession } from '../logic';
 import { unlockAudio } from '../alarm';
 import { fmtNum, parseWeight } from '../util';
 import { Modal } from '../components/Modal';
-import type { LiveSet } from '../types';
+import type { LiveExercise, LiveSet } from '../types';
 
 export function Workout({ onExit }: { onExit: () => void }) {
   const { data, update } = useStore();
@@ -21,7 +21,8 @@ export function Workout({ onExit }: { onExit: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.sessions, idsKey]);
 
-  const isPR = (exId: string, s: LiveSet) => s.done && prev[exId].best > 0 && parseWeight(s.weight) > prev[exId].best;
+  const isPR = (ex: LiveExercise, s: LiveSet) =>
+    ex.trackWeight && s.done && prev[ex.exerciseId].best > 0 && parseWeight(s.weight) > prev[ex.exerciseId].best;
 
   const setField = (ei: number, si: number, field: 'weight' | 'reps', value: string) =>
     update((d) => {
@@ -67,7 +68,7 @@ export function Workout({ onExit }: { onExit: () => void }) {
       <header className="workout-head">
         <button className="btn ghost" onClick={onExit}>‹ Home</button>
         <div className="workout-title">
-          <div className="muted small">Day {dayIdx + 1}</div>
+          <div className="muted small">Day {dayIdx + 1} · {LOCATION_LABEL[w.location]}</div>
           <strong>{day?.name ?? 'Workout'}</strong>
         </div>
         <button className="btn primary" onClick={() => setFinishing(true)}>Finish</button>
@@ -75,7 +76,7 @@ export function Workout({ onExit }: { onExit: () => void }) {
 
       {w.exercises.map((ex, ei) => {
         const p = prev[ex.exerciseId];
-        const anyPR = ex.sets.some((s) => isPR(ex.exerciseId, s));
+        const anyPR = ex.sets.some((s) => isPR(ex, s));
         const doneCount = ex.sets.filter((s) => s.done).length;
         return (
           <section key={ei} className={'card exercise' + (doneCount === ex.sets.length ? ' complete' : '')}>
@@ -84,13 +85,13 @@ export function Workout({ onExit }: { onExit: () => void }) {
               <div className="target">
                 {ex.sets.length} × {ex.targetReps}
                 {ex.side && ` ${ex.side}`}
-                {p.best > 0 && <span className="muted"> · best {fmtNum(p.best)}kg</span>}
+                {ex.trackWeight && p.best > 0 && <span className="muted"> · best {fmtNum(p.best)}kg</span>}
               </div>
               {ex.note && <div className="note">{ex.note}</div>}
             </div>
 
             <div className="set-grid set-labels">
-              <span>Set · last</span><span>kg</span><span>Reps</span><span />
+              <span>Set · last</span><span>{ex.trackWeight ? 'kg' : ''}</span><span>Reps</span><span />
             </div>
             {ex.sets.map((s, si) => {
               const last = p.last?.[si];
@@ -98,15 +99,19 @@ export function Workout({ onExit }: { onExit: () => void }) {
                 <div key={si} className={'set-grid set-row' + (s.done ? ' done' : '')}>
                   <div className="set-info">
                     <strong>{si + 1}</strong>
-                    <span className="last">{last ? (last.weight ? `${fmtNum(last.weight)}kg×${last.reps}` : `${last.reps} reps`) : 'new'}</span>
+                    <span className="last">{last ? (ex.trackWeight && last.weight ? `${fmtNum(last.weight)}kg×${last.reps}` : `${last.reps} reps`) : 'new'}</span>
                   </div>
-                  <input
-                    aria-label={`Set ${si + 1} weight in kg`}
-                    inputMode="decimal"
-                    placeholder="kg"
-                    value={s.weight}
-                    onChange={(e) => setField(ei, si, 'weight', e.target.value)}
-                  />
+                  {ex.trackWeight ? (
+                    <input
+                      aria-label={`Set ${si + 1} weight in kg`}
+                      inputMode="decimal"
+                      placeholder="kg"
+                      value={s.weight}
+                      onChange={(e) => setField(ei, si, 'weight', e.target.value)}
+                    />
+                  ) : (
+                    <span className="no-weight">no weight</span>
+                  )}
                   <input
                     aria-label={`Set ${si + 1} reps`}
                     inputMode="numeric"
@@ -140,14 +145,14 @@ export function Workout({ onExit }: { onExit: () => void }) {
   );
 }
 
-function FinishSheet({ onClose, onSaved, isPR }: { onClose: () => void; onSaved: () => void; isPR: (id: string, s: LiveSet) => boolean }) {
+function FinishSheet({ onClose, onSaved, isPR }: { onClose: () => void; onSaved: () => void; isPR: (ex: LiveExercise, s: LiveSet) => boolean }) {
   const { data, update } = useStore();
   const w = data.active!;
   const done = w.exercises.flatMap((e) => e.sets.filter((s) => s.done));
   const unticked = w.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0);
   const exercisesDone = w.exercises.filter((e) => e.sets.some((s) => s.done)).length;
   const prs = w.exercises
-    .filter((e) => e.sets.some((s) => isPR(e.exerciseId, s)))
+    .filter((e) => e.sets.some((s) => isPR(e, s)))
     .map((e) => {
       const top = Math.max(...e.sets.filter((s) => s.done).map((s) => parseWeight(s.weight)));
       return `${exName(data, e.exerciseId)}: ${fmtNum(top)}kg`;

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useStore } from '../store';
-import { exName } from '../logic';
+import { exName, LOCATION_LABEL } from '../logic';
+import { LocationToggle } from '../components/LocationToggle';
+import type { Location, ProgramItem } from '../types';
 import { uid } from '../util';
 import { Modal } from '../components/Modal';
 
@@ -12,11 +14,14 @@ export function EditProgram() {
   const { data, update } = useStore();
   const [dayIdx, setDayIdx] = useState(0);
   const [picker, setPicker] = useState<PickerMode | null>(null);
+  const [loc, setLoc] = useState<Location>(data.settings.location);
   const day = data.days[dayIdx];
+  const key = loc === 'home' ? 'homeItems' : 'items';
+  const list = day[key];
 
-  const edit = (fn: (items: typeof day.items) => void) =>
+  const edit = (fn: (items: ProgramItem[]) => void) =>
     update((d) => {
-      fn(d.days[dayIdx].items);
+      fn(d.days[dayIdx][key]);
     });
 
   const move = (i: number, dir: -1 | 1) =>
@@ -27,7 +32,7 @@ export function EditProgram() {
     });
 
   const remove = (i: number) => {
-    if (!confirm(`Remove ${exName(data, day.items[i].exerciseId)} from Day ${dayIdx + 1}? Its history is kept.`)) return;
+    if (!confirm(`Remove ${exName(data, list[i].exerciseId)} from Day ${dayIdx + 1} (${LOCATION_LABEL[loc]})? Its history is kept.`)) return;
     edit((items) => {
       items.splice(i, 1);
     });
@@ -37,6 +42,8 @@ export function EditProgram() {
     <div className="screen">
       <h1>Edit program</h1>
       {data.active && <p className="banner static">You have a workout in progress. Changes apply from your next workout.</p>}
+
+      <LocationToggle value={loc} onChange={setLoc} />
 
       <div className="chips">
         {data.days.map((d, i) => (
@@ -54,13 +61,15 @@ export function EditProgram() {
         />
       </label>
 
-      {day.items.map((it, i) => (
+      <h2 className="section-title">{LOCATION_LABEL[loc]} exercises</h2>
+      {list.length === 0 && <p className="muted">No {LOCATION_LABEL[loc].toLowerCase()} exercises for this day yet.</p>}
+      {list.map((it, i) => (
         <section key={it.uid} className="card edit-card">
           <div className="edit-top">
             <h3>{exName(data, it.exerciseId)}</h3>
             <div className="order-btns">
               <button className="icon-btn" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>▲</button>
-              <button className="icon-btn" aria-label="Move down" disabled={i === day.items.length - 1} onClick={() => move(i, 1)}>▼</button>
+              <button className="icon-btn" aria-label="Move down" disabled={i === list.length - 1} onClick={() => move(i, 1)}>▼</button>
             </div>
           </div>
 
@@ -91,6 +100,16 @@ export function EditProgram() {
             </label>
           </div>
 
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={it.trackWeight !== false}
+              onChange={(e) => edit((items) => { items[i].trackWeight = e.target.checked; })}
+            />
+            <span>Track weight (kg)</span>
+            <span className="muted small">Untick for bodyweight or bands</span>
+          </label>
+
           <label className="field">
             <span>Note</span>
             <input
@@ -110,12 +129,12 @@ export function EditProgram() {
 
       <button className="btn primary big block" onClick={() => setPicker({ kind: 'add' })}>+ Add exercise</button>
 
-      {picker && <ExercisePicker mode={picker} dayIdx={dayIdx} onClose={() => setPicker(null)} />}
+      {picker && <ExercisePicker mode={picker} dayIdx={dayIdx} loc={loc} onClose={() => setPicker(null)} />}
     </div>
   );
 }
 
-function ExercisePicker({ mode, dayIdx, onClose }: { mode: PickerMode; dayIdx: number; onClose: () => void }) {
+function ExercisePicker({ mode, dayIdx, loc, onClose }: { mode: PickerMode; dayIdx: number; loc: Location; onClose: () => void }) {
   const { data, update } = useStore();
   const [text, setText] = useState(mode.kind === 'rename' ? exName(data, mode.exerciseId) : '');
   const q = text.trim().toLowerCase();
@@ -126,9 +145,10 @@ function ExercisePicker({ mode, dayIdx, onClose }: { mode: PickerMode; dayIdx: n
 
   const use = (exerciseId: string) => {
     update((d) => {
-      const items = d.days[dayIdx].items;
+      const items = d.days[dayIdx][loc === 'home' ? 'homeItems' : 'items'];
       if (mode.kind === 'swap') items[mode.index].exerciseId = exerciseId;
-      else if (mode.kind === 'add') items.push({ uid: uid(), exerciseId, sets: 3, reps: 10, side: '', note: '' });
+      else if (mode.kind === 'add')
+        items.push({ uid: uid(), exerciseId, sets: 3, reps: 10, side: '', note: '', trackWeight: loc !== 'home' });
     });
     onClose();
   };

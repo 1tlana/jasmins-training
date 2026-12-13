@@ -233,6 +233,19 @@ h3 { font-size: 18px; margin: 0; }
 .stepper { display: flex; align-items: center; justify-content: center; gap: 18px; }
 .stepper b { font-size: 28px; min-width: 80px; text-align: center; font-variant-numeric: tabular-nums; }
 
+/* Gym / Home switch */
+.segmented { display: flex; background: var(--sand); border-radius: 16px; padding: 4px; gap: 4px; margin-bottom: 4px; }
+.segmented button {
+  flex: 1; min-height: 52px; border: none; border-radius: 12px; background: transparent;
+  font-weight: 700; font-size: 17px; color: var(--muted);
+}
+.segmented button.on { background: var(--gold); color: var(--brown); box-shadow: 0 1px 3px rgba(46, 31, 20, 0.2); }
+.screen > .segmented { margin-bottom: 14px; }
+.no-weight { text-align: center; font-size: 13px; color: var(--muted); }
+.check { display: grid; grid-template-columns: 28px 1fr; align-items: center; column-gap: 8px; margin-bottom: 12px; min-height: 44px; }
+.check input { width: 24px; height: 24px; accent-color: var(--gold); grid-row: span 2; }
+.check .small { grid-column: 2; }
+
 /* Tab bar */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;

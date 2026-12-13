@@ -9,9 +9,14 @@ export interface ProgramItem {
   reps: number;
   side: string; // "", "each leg", "each side", "each arm"
   note: string;
+  /** false for bodyweight / band exercises: only reps are tracked. Missing = true. */
+  trackWeight?: boolean;
 }
 
-export interface Day { id: string; name: string; items: ProgramItem[] }
+export type Location = 'gym' | 'home';
+
+/** Each day has a gym version (`items`) and a home version (`homeItems`). */
+export interface Day { id: string; name: string; items: ProgramItem[]; homeItems: ProgramItem[] }
 
 /** A set while you're training (text so inputs feel natural). */
 export interface LiveSet { weight: string; reps: string; done: boolean }
@@ -20,9 +25,10 @@ export interface LiveExercise {
   targetReps: number;
   side: string;
   note: string;
+  trackWeight: boolean;
   sets: LiveSet[];
 }
-export interface ActiveWorkout { dayId: string; startedAt: number; exercises: LiveExercise[] }
+export interface ActiveWorkout { dayId: string; location: Location; startedAt: number; exercises: LiveExercise[] }
 
 /** A saved set. */
 export interface DoneSet { weight: number; reps: number }
@@ -31,12 +37,13 @@ export interface Session {
   id: string;
   dayId: string;
   dayName: string;
+  location?: Location;
   startedAt: number;
   finishedAt: number;
   exercises: SessionExercise[];
 }
 
-export interface Settings { restSeconds: number; lastBackupAt: number | null }
+export interface Settings { restSeconds: number; lastBackupAt: number | null; location: Location }
 
 export interface AppData {
   version: 1;

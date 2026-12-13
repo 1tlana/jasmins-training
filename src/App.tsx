@@ -30,12 +30,13 @@ export default function App() {
   };
 
   const onStart = (i: number) => {
+    const loc = data.settings.location;
     if (data.active) {
-      if (data.active.dayId === data.days[i].id) return setInWorkout(true);
-      if (!confirm(`You have a workout in progress. Discard it and start Day ${i + 1} instead?`)) return;
+      if (data.active.dayId === data.days[i].id && data.active.location === loc) return setInWorkout(true);
+      if (!confirm(`You have a workout in progress. Discard it and start Day ${i + 1} (${loc === 'home' ? 'Home' : 'Gym'}) instead?`)) return;
     }
     update((d) => {
-      d.active = startWorkout(d, i);
+      d.active = startWorkout(d, i, loc);
       d.timer = null;
     });
     setInWorkout(true);

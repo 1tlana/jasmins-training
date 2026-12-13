@@ -1,10 +1,12 @@
 import { useStore } from '../store';
 import { APP_NAME, BACKUP_REMINDER_DAYS } from '../config';
-import { nextDayIndex, sortedSessions } from '../logic';
+import { itemsFor, LOCATION_LABEL, nextDayIndex, sortedSessions } from '../logic';
+import { LocationToggle } from '../components/LocationToggle';
 import { agoLabel, daysAgo, fmtDate } from '../util';
 
 export function Home({ onStart, onResume, onBackup }: { onStart: (i: number) => void; onResume: () => void; onBackup: () => void }) {
-  const { data } = useStore();
+  const { data, update } = useStore();
+  const loc = data.settings.location;
   const next = nextDayIndex(data);
   const last = sortedSessions(data)[0];
   const activeIdx = data.active ? data.days.findIndex((d) => d.id === data.active!.dayId) : -1;
@@ -29,12 +31,15 @@ export function Home({ onStart, onResume, onBackup }: { onStart: (i: number) => 
           <div>
             <strong>Workout in progress</strong>
             <div className="muted">
-              {activeIdx >= 0 ? `Day ${activeIdx + 1} · ${data.days[activeIdx].name}` : 'Workout'}
+              {activeIdx >= 0 ? `Day ${activeIdx + 1} · ${data.days[activeIdx].name}` : 'Workout'} · {LOCATION_LABEL[data.active.location]}
             </div>
           </div>
           <button className="btn primary" onClick={onResume}>Resume</button>
         </div>
       )}
+
+      <h2 className="section-title">Where are you training?</h2>
+      <LocationToggle value={loc} onChange={(l) => update((d) => { d.settings.location = l; })} />
 
       <h2 className="section-title">Pick today's day</h2>
       <div className="day-list">
@@ -43,7 +48,7 @@ export function Home({ onStart, onResume, onBackup }: { onStart: (i: number) => 
             <span className="day-num">Day {i + 1}</span>
             <span className="day-name">{d.name}</span>
             <span className="day-meta">
-              {d.items.length} exercises
+              {itemsFor(d, loc).length} {loc === 'home' ? 'home ' : ''}exercises
               {i === next && <span className="badge">Up next</span>}
             </span>
           </button>
