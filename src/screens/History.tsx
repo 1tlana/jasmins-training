@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../store';
-import { exName, sortedSessions } from '../logic';
-import { fmtDate, fmtNum, fmtTime, plural, setLabel } from '../util';
+import { exName, sessionVolume, sortedSessions } from '../logic';
+import { fmtDate, fmtKg, fmtNum, fmtTime, plural, setLabel } from '../util';
 
 export function History() {
   const { data, update } = useStore();
@@ -37,7 +37,10 @@ export function History() {
           </button>
         </div>
         <h1>{open.dayName}</h1>
-        <p className="muted">{fmtDate(open.finishedAt)} · {fmtTime(open.finishedAt)}</p>
+        <p className="muted">
+          {fmtDate(open.finishedAt)} · {fmtTime(open.finishedAt)}
+          {sessionVolume(open) > 0 && <> · <b>{fmtKg(sessionVolume(open))}</b> lifted</>}
+        </p>
         {open.exercises.map((e, ei) => (
           <section key={e.exerciseId + ei} className="card">
             <h3>{exName(data, e.exerciseId) || e.name}</h3>
@@ -50,6 +53,7 @@ export function History() {
                   <input inputMode="numeric" aria-label="reps" defaultValue={s.reps || ''} placeholder="reps"
                     onBlur={(ev) => editSet(ei, si, 'reps', ev.target.value)} />
                   <button className="icon-btn" aria-label="Delete set" onClick={() => delSet(ei, si)}>🗑</button>
+                  {s.drops?.length ? <span className="muted small drops-note">Drops: {s.drops.map((x) => `${fmtNum(x.weight)}×${x.reps}`).join(', ')}</span> : null}
                 </div>
               ) : (
                 <div key={si} className="hist-set"><span>Set {si + 1}</span><b>{setLabel(s)}</b></div>
@@ -75,7 +79,7 @@ export function History() {
               <strong>{s.dayName}</strong>
               <div className="muted small">{fmtDate(s.finishedAt)}</div>
             </div>
-            <div className="muted small right">{plural(s.exercises.length, 'exercise')}<br />{plural(sets, 'set')} ›</div>
+            <div className="muted small right">{sessionVolume(s) > 0 ? fmtKg(sessionVolume(s)) : plural(s.exercises.length, 'exercise')}<br />{plural(sets, 'set')} ›</div>
           </button>
         );
       })}

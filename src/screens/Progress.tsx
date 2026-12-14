@@ -11,6 +11,7 @@ export function Progress() {
     .filter((e) => e.pts.length)
     .sort((a, b) => a.name.localeCompare(b.name));
   const [selId, setSelId] = useState<string>('');
+  const [metric, setMetric] = useState<'top' | 'e1rm' | 'volume'>('top');
   const sel = withHistory.find((e) => e.id === selId) ?? withHistory[0];
 
   if (!sel) {
@@ -25,7 +26,13 @@ export function Progress() {
   // Bodyweight / band exercises have no weight, so chart the most reps instead.
   const byReps = sel.pts.every((p) => p.top === 0);
   const unit = byReps ? 'reps' : 'kg';
-  const pts = sel.pts.map((p) => ({ ...p, label: fmtShort(p.date), value: byReps ? p.maxReps : p.top }));
+  const m = byReps ? 'reps' : metric;
+  const pick = (p: (typeof sel.pts)[number]) =>
+    m === 'reps' ? p.maxReps : m === 'e1rm' ? Math.round(p.e1rm) : m === 'volume' ? Math.round(p.volume) : p.top;
+  const pts = sel.pts.map((p) => ({ ...p, label: fmtShort(p.date), value: pick(p) }));
+  const TITLES = { reps: 'Most reps in a set per workout', top: 'Top weight per workout (kg)', e1rm: 'Estimated 1 rep max per workout (kg)', volume: 'Total kg lifted per workout (weight × reps)' };
+  const show = (n: number) => (m === 'volume' ? n.toLocaleString() : fmtNum(n));
+  const NAMES = { reps: 'Most reps', top: 'Top weight', e1rm: 'Est. 1RM', volume: 'Total lifted' };
   const best = Math.max(...pts.map((p) => p.value));
   const first = pts[0].value;
   const latest = pts[pts.length - 1].value;
@@ -40,21 +47,31 @@ export function Progress() {
         </select>
       </label>
 
+      {!byReps && (
+        <div className="segmented mini" role="radiogroup" aria-label="Chart">
+          {(['top', 'e1rm', 'volume'] as const).map((k) => (
+            <button key={k} role="radio" aria-checked={metric === k} className={metric === k ? 'on' : ''} onClick={() => setMetric(k)}>
+              {{ top: 'Top weight', e1rm: 'Est. 1RM', volume: 'Total kg' }[k]}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="summary">
-        <div className="stat"><b>{fmtNum(best)}</b><span>best {unit}</span></div>
-        <div className="stat"><b>{fmtNum(latest)}</b><span>latest {unit}</span></div>
-        <div className="stat"><b>{latest - first >= 0 ? '+' : ''}{fmtNum(latest - first)}</b><span>since start</span></div>
+        <div className="stat"><b>{show(best)}</b><span>best {m === 'top' ? unit : NAMES[m].toLowerCase()}</span></div>
+        <div className="stat"><b>{show(latest)}</b><span>latest</span></div>
+        <div className="stat"><b>{latest - first >= 0 ? '+' : ''}{show(latest - first)}</b><span>since start</span></div>
       </div>
 
       <div className="card chart">
-        <div className="small muted">{byReps ? 'Most reps in a set per workout' : 'Top weight per workout (kg)'}</div>
+        <div className="small muted">{TITLES[m]}</div>
         <ResponsiveContainer width="100%" height={240}>
           <LineChart data={pts} margin={{ top: 12, right: 12, bottom: 0, left: -12 }}>
             <CartesianGrid stroke="#F3E3C3" vertical={false} />
             <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#6B5643' }} tickLine={false} axisLine={{ stroke: '#E0AC4B' }} />
             <YAxis tick={{ fontSize: 12, fill: '#6B5643' }} tickLine={false} axisLine={false} domain={['auto', 'auto']} allowDecimals />
             <Tooltip
-              formatter={(v) => [`${v} ${unit}`, byReps ? 'Most reps' : 'Top weight']}
+              formatter={(v) => [`${Number(v).toLocaleString()} ${unit}`, NAMES[m]]}
               contentStyle={{ borderRadius: 10, border: '1px solid #E0AC4B', background: '#FBF7EE' }}
             />
             <Line type="monotone" dataKey="value" stroke="#B8862B" strokeWidth={3} dot={{ r: 4, fill: '#B8862B' }} isAnimationActive={false} />

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../store';
 import { exName, LOCATION_LABEL } from '../logic';
 import { LocationToggle } from '../components/LocationToggle';
-import type { Location, ProgramItem } from '../types';
+import type { DropMode, Location, ProgramItem } from '../types';
 import { uid } from '../util';
 import { Modal } from '../components/Modal';
 
@@ -109,6 +109,36 @@ export function EditProgram() {
             <span>Track weight (kg)</span>
             <span className="muted small">Untick for bodyweight or bands</span>
           </label>
+
+          {it.trackWeight !== false && (
+            <div className="edit-row">
+              <label className="field grow">
+                <span>Drop set</span>
+                <select
+                  value={it.dropSet ?? 'off'}
+                  onChange={(e) => edit((items) => {
+                    items[i].dropSet = e.target.value as DropMode;
+                    if (!items[i].drops) items[i].drops = 2;
+                  })}
+                >
+                  <option value="off">No</option>
+                  <option value="last">Last set only</option>
+                  <option value="all">Every set</option>
+                </select>
+              </label>
+              {(it.dropSet ?? 'off') !== 'off' && (
+                <label className="field mini">
+                  <span>Drops</span>
+                  <select
+                    value={it.drops ?? 2}
+                    onChange={(e) => edit((items) => { items[i].drops = Number(e.target.value); })}
+                  >
+                    {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </label>
+              )}
+            </div>
+          )}
 
           <label className="field">
             <span>Note</span>

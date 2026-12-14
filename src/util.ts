@@ -15,7 +15,10 @@ export const agoLabel = (t: number) => {
   const d = daysAgo(t);
   return d === 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`;
 };
-export const setLabel = (s: DoneSet) => (s.weight ? `${fmtNum(s.weight)}kg × ${s.reps}` : `${s.reps} reps`);
+const oneLabel = (s: { weight: number; reps: number }) => (s.weight ? `${fmtNum(s.weight)}kg × ${s.reps}` : `${s.reps} reps`);
+/** e.g. "40kg × 8 → 30kg × 6" for a drop set */
+export const setLabel = (s: DoneSet) => [s, ...(s.drops ?? [])].map(oneLabel).join(' → ');
+export const fmtKg = (n: number) => `${Math.round(n).toLocaleString()} kg`;
 export const parseWeight = (s: string) => {
   const n = parseFloat(s.replace(',', '.'));
   return Number.isFinite(n) && n > 0 ? n : 0;
